@@ -63,6 +63,11 @@
     <version>5.2.5</version>
 </dependency>
 
+    	<dependency>
+    		<groupId>DemoProject_0510</groupId>
+    		<artifactId>DemoProject_0510</artifactId>
+    		<version>0.0.1-SNAPSHOT</version>
+    	</dependency>
     </dependencies>
 
 </project>

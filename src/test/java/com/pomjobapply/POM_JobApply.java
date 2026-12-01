@@ -14,6 +14,7 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.apache.poi.ss.usermodel.*;
 import org.openqa.selenium.TimeoutException;
@@ -55,24 +56,38 @@ public class POM_JobApply extends SchoolLogin_Base{
 
 	private By jobAdvertTab = By.xpath("//a[contains(normalize-space(.),'Job Advert Detail')]");
 	private By jobTitF = By.xpath("//input[@id='JobTitle']");
-	//	private By jobRefF      = By.xpath("//input[@id='YourRefernce']");
 	private By locationF    = By.xpath("//input[@id='CurrentLocation_0']");
 	private By clkAddL = By.xpath("//input[@id='btnadd_0']"); // or input/autocomplete
-	private By advertLabel = By.xpath("//label[@id='jdsummary']");
 	private By advertBody = By.xpath("//div[contains(@class,'ck-editor__editable') and @role='textbox']");
 	private By jobSmry = By.xpath("//input[@id='chkJobSummary']");     // rich-text editor?
 
 	private By contractType = By.xpath("//input[@id='ContractTypes13']"); //input[@id='ContractTypes13']
+	private By Hours = By.xpath("//input[@id='JobHours1']");
+	private By Sector = By.xpath("//input[@id='Sector4']");
+	private By JobLevel = By.xpath("//input[@id='JobLevels2']");
+	private By VacancyType = By.xpath("//input[@id='VacancyType2']");
+	private By Phase = By.xpath("//input[@id='Phase12']");
+	private By Specialism = By.xpath("//input[@id='Phase12']");
+
 	private By salaryFromF  = By.xpath("//input[@id='SalaryFrom']");
 	private By salaryToF    = By.xpath("//input[@id='SalaryTo']");
+	private By PayPer = By.xpath("//select[@id='PerHrWkYr']");
+	private By SalaryDesc = By.xpath("//input[@id='Salary_er']");
 	private By saveCnt = By.xpath("(//input[@value='Save & Continue'])[1]");
 
+	private By selectAplMth = By.xpath("//label[@id='applicationsr']");
+	private By selectOnlAp = By.xpath("//input[@id='onlineform']");
+	private By selectOnlF = By.xpath("//select[@id='OnlineTemplate']"); 
+	private By ScoreDiscp = By.xpath("//textarea[@id='ScoreCardDescription']");
+	private By AppWorkFlow = By.xpath("//select[@id='DDWorkFlow']"); //
+	private By clkSaveCnt = By.xpath("//input[@id='postajob2']");
+	
 	//====================
 
 	private void waitForPageIdle() {
 		try {
 			new WebDriverWait(driver, Duration.ofSeconds(5)).until(d ->
-				Boolean.TRUE.equals(jsE.executeScript(
+			Boolean.TRUE.equals(jsE.executeScript(
 					"return document.readyState==='complete' && (typeof jQuery==='undefined' || jQuery.active===0);")));
 		} catch (TimeoutException ignored) {
 			// page may have constant background requests; carry on
@@ -128,9 +143,9 @@ public class POM_JobApply extends SchoolLogin_Base{
 			System.out.println("  iframe class=" + f.getAttribute("class") + " title=" + f.getAttribute("title"));
 		}
 		System.out.println("CKEDITOR: " + jsE.executeScript(
-			"return typeof CKEDITOR==='undefined' ? 'missing' : Object.keys(CKEDITOR.instances).join(',');"));
+				"return typeof CKEDITOR==='undefined' ? 'missing' : Object.keys(CKEDITOR.instances).join(',');"));
 	}
-	
+
 	//=====================
 
 	public void navigateToUKTeach() {
@@ -287,33 +302,8 @@ public class POM_JobApply extends SchoolLogin_Base{
 	}
 
 	// Job Advert Text: plain textarea / contenteditable div
-	public void enterJobAdvertText1(String v) {
-
-		if (v == null || v.isBlank()) {
-			throw new IllegalArgumentException("No Excel value for Job Advert Text");
-		}
-
-		WebElement frame = waits.until(ExpectedConditions.presenceOfElementLocated(advertLabel));
-		scrollTo(frame);
-
-		try {
-
-//			waits.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(frame));
-
-			WebElement body = waits.until(ExpectedConditions.elementToBeClickable(advertBody));
-			body.click();
-			body.sendKeys(v);
-
-			System.out.println("Entered Job Advert Text: " + v);
-
-		}finally {
-
-			driver.switchTo().defaultContent();   // always return to the main page
-		}
-	}
-
 	public void enterJobAdvertText(String v) {
-	
+
 		if (v == null || v.isBlank()) {
 			throw new IllegalArgumentException("No Excel value for Job Advert Text");
 		}
@@ -328,49 +318,98 @@ public class POM_JobApply extends SchoolLogin_Base{
 			// fallback: use the CKEditor 5 instance attached to the element
 			box = driver.findElement(advertBody);
 			jsE.executeScript(
-				"var ed = arguments[0].ckeditorInstance; ed.setData(arguments[1]);", box, v);
+					"var ed = arguments[0].ckeditorInstance; ed.setData(arguments[1]);", box, v);
 		}
 
 		// verify the text landed in the editor
 		waits.until(d -> d.findElement(advertBody).getText().contains(v.substring(0, Math.min(15, v.length()))));
 		System.out.println("Entered Job Advert Text: " + v);
 	}
-	
-	public void enbJScheckbX1() {
 
-		// 1. confirm the locator exists at all
-		int found = driver.findElements(jobSmry).size();
-		System.out.println("Job Summary checkbox matches: " + found);
-		if (found == 0) {
-			throw new RuntimeException("Checkbox locator not found: " + jobSmry);
-		}
-
-		WebElement chk = waits.until(ExpectedConditions.presenceOfElementLocated(jobSmry));
-		scrollTo(chk);
-
-		// 2. tick it only if it is not already ticked
-		if (!chk.isSelected()) {
-			try {
-				waits.until(ExpectedConditions.elementToBeClickable(chk)).click();
-			} catch (Exception e) {
-				// custom-styled checkboxes are often hidden or covered by a label
-				jsE.executeScript("arguments[0].click();", chk);
-			}
-		}
-
-		// 3. verify
-		waits.until(ExpectedConditions.elementToBeSelected(chk));
-		System.out.println("===== Job Summary CheckBox enabled =====");
-	}
-	
 	public void enbJScheckbX() {
-		
+
 		waitForPageIdle();
 		WebElement chk = waits.until(ExpectedConditions.presenceOfElementLocated(jobSmry));
 		if (!chk.isSelected()) {
 			safeClick(jobSmry);
 		}
 		waits.until(d -> d.findElement(jobSmry).isSelected());
+	}
+
+	public void enableContractType() {
+		waitForPageIdle();
+		WebElement chkCnT = waits.until(ExpectedConditions.presenceOfElementLocated(contractType));
+		if (!chkCnT.isSelected()) {
+			safeClick(contractType);
+		}
+		waits.until(d -> d.findElement(contractType).isSelected());
+
+	}
+
+	public void enableHours() {
+
+		waitForPageIdle();
+		WebElement chkHrs = waits.until(ExpectedConditions.presenceOfElementLocated(Hours));
+		if (!chkHrs.isSelected()) {
+			safeClick(Hours);
+		}
+		waits.until(d -> d.findElement(Hours).isSelected());
+
+	}
+	
+	public void enableSector() {
+
+		waitForPageIdle();
+		WebElement chkHrs = waits.until(ExpectedConditions.presenceOfElementLocated(Sector));
+		if (!chkHrs.isSelected()) {
+			safeClick(Sector);
+		}
+		waits.until(d -> d.findElement(Sector).isSelected());
+
+	}
+
+	public void enableJobLevel() {
+
+		waitForPageIdle();
+		WebElement chkJL = waits.until(ExpectedConditions.presenceOfElementLocated(JobLevel));
+		if (!chkJL.isSelected()) {
+			safeClick(JobLevel);
+		}
+		waits.until(d -> d.findElement(JobLevel).isSelected());
+
+	}
+
+	public void enableVacancyType() {
+
+		waitForPageIdle();
+		WebElement chkVcT = waits.until(ExpectedConditions.presenceOfElementLocated(VacancyType));
+		if (!chkVcT.isSelected()) {
+			safeClick(VacancyType);
+		}
+		waits.until(d -> d.findElement(VacancyType).isSelected());
+
+	}
+
+	public void enablePhase() {
+
+		waitForPageIdle();
+		WebElement chkPhs = waits.until(ExpectedConditions.presenceOfElementLocated(Phase));
+		if (!chkPhs.isSelected()) {
+			safeClick(Phase);
+		}
+		waits.until(d -> d.findElement(Phase).isSelected());
+
+	}
+
+	public void enableSpecialism() {
+
+		waitForPageIdle();
+		WebElement chkSpl = waits.until(ExpectedConditions.presenceOfElementLocated(Specialism));
+		if (!chkSpl.isSelected()) {
+			safeClick(Specialism);
+		}
+		waits.until(d -> d.findElement(Specialism).isSelected());
+
 	}
 
 	public void enterSalaryFrom(String v)   { 
@@ -380,11 +419,75 @@ public class POM_JobApply extends SchoolLogin_Base{
 		typeInto(salaryToF, v); 
 	}
 
+	public void selectPayPer(String v) {
+		
+		waitForPageIdle();
+		WebElement sltPP = waits.until(ExpectedConditions.elementToBeClickable(PayPer));
+		sltPP.click();
+		
+		Select select = new Select(sltPP);
+		
+		select.selectByVisibleText(v);
+	}
+
+	public void enterSalaryDescp(String v) {
+		typeInto(SalaryDesc, v);
+	}
+	
 	public void clkSaveCntu() {
 		String before = driver.getCurrentUrl();
 		safeClick(saveCnt);
 		waits.until(d -> !d.getCurrentUrl().equals(before)
 				|| !d.findElements(By.xpath("//a[contains(.,'Application')]")).isEmpty());
 	}
+	
+	//========================= Application Method page ====================
+	
+	public void enableApplicationMethod() {
+		
+		waitForPageIdle();
+		WebElement chkAplM = waits.until(ExpectedConditions.presenceOfElementLocated(selectAplMth));
+		
+		if(!chkAplM.isSelected()) {
+			safeClick(selectOnlAp);
+		}
+		
+		waits.until(d -> d.findElement(selectOnlAp).isSelected());
+	}
+	
+	public void selectOnlForm(String v) {
+		
+		waitForPageIdle();
+		WebElement sltonF = waits.until(ExpectedConditions.elementToBeClickable(selectOnlF));
+		sltonF.click();
+		
+		Select select = new Select(sltonF);
+		select.selectByVisibleText(v);
+		
+	}
 
+	public void enterJobScoreC(String v) {
+		typeInto(ScoreDiscp, v);
+		
+	}
+	
+	public void selectWorkFlow(String v) {
+		
+		waitForPageIdle();
+		WebElement sltWF = waits.until(ExpectedConditions.elementToBeClickable(AppWorkFlow));
+		sltWF.click();
+		
+		Select select = new Select(sltWF);
+		select.selectByVisibleText(v);
+		
+	}
+	
+	public void clkSaveCntu2() {
+		
+		String before2 = driver.getCurrentUrl();
+		
+		safeClick(clkSaveCnt);
+		waits.until(d -> !d.getCurrentUrl().equals(before2)
+				|| !d.findElements(By.xpath("//a[contains(.,'Application')]")).isEmpty());
+	}
 }

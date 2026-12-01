@@ -58,14 +58,22 @@ public void user_able_to_fill_all_the_required_fields_in_job_advert_details_page
 	
 	System.out.println("Job Title entered");
 	
-//	pom_jobapply.enterJobReference(data.get("JobReference"));
 	pom_jobapply.selectLocation(data.get("Location"));
 	pom_jobapply.clkAddBtn();
 	pom_jobapply.enterJobAdvertText(data.get("JobAdvertText"));
 	pom_jobapply.enbJScheckbX();
+	pom_jobapply.enableContractType();
+	pom_jobapply.enableHours();
+	pom_jobapply.enableSector();
+	pom_jobapply.enableJobLevel();
+	pom_jobapply.enableVacancyType();
+	pom_jobapply.enablePhase();
+	pom_jobapply.enableSpecialism();
+	
 	pom_jobapply.enterSalaryFrom(data.get("SalaryFrom"));
 	pom_jobapply.enterSalaryTo(data.get("SalaryTo"));
-	
+	pom_jobapply.selectPayPer("Per Year");
+	pom_jobapply.enterSalaryDescp("Salary Description");
 	pom_jobapply.clkSaveCntu();
 	
 	System.out.println("CurrentPage URL is: " + driver.getCurrentUrl());
@@ -74,9 +82,19 @@ public void user_able_to_fill_all_the_required_fields_in_job_advert_details_page
 }
 
 @When("User able to fill all the required fields in Application_Method page in Create Job for OnlineApplication.")
-public void user_able_to_fill_all_the_required_fields_in_application_method_page_in_create_job_for_online_application() {
-    // Write code here that turns the phrase above into concrete actions
-    throw new io.cucumber.java.PendingException();
+public void user_able_to_fill_all_the_required_fields_in_application_method_page_in_create_job_for_online_application(String string) throws EncryptedDocumentException, IOException {
+
+	Map<String, String> data2 = ExcelResource.getRowData(CRED_FILE, "Sheet1", string);
+	
+	pom_jobapply.enableApplicationMethod();
+	pom_jobapply.selectOnlForm("//UK Teach Master Application Form (Copy)");
+	pom_jobapply.enterJobScoreC("Criteria1 JS");
+	pom_jobapply.selectWorkFlow("Default Workflow");
+	pom_jobapply.clkSaveCntu2();
+	
+	System.out.println("CurrentPage URL is: " + driver.getCurrentUrl());
+	System.out.println("Excel data: " + data2);
+
 }
 
 @When("User able to Select all the required fields in Publishing page in Create Job Advert.")
