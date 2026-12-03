@@ -1,5 +1,7 @@
 package com.pomjobapply;
 
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.Map;
 
@@ -10,6 +12,7 @@ import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.StaleElementReferenceException;
+import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
@@ -20,6 +23,12 @@ import org.apache.poi.ss.usermodel.*;
 import org.openqa.selenium.TimeoutException;
 import com.baseJobApply.ExcelResource;
 import com.baseJobApply.SchoolLogin_Base;
+
+import org.openqa.selenium.NoSuchElementException;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.ElementNotInteractableException;
+import java.util.List;
+
 
 public class POM_JobApply extends SchoolLogin_Base{
 
@@ -54,6 +63,7 @@ public class POM_JobApply extends SchoolLogin_Base{
 	private By aplCnt = By.xpath("//div[@class='stat-body']//a[.//div[contains(text(),'Applications')]]//div[1]");
 	private By creatVcBtn = By.xpath("//a[contains(text(),'Create Vacancy')]");
 
+	private By jobAdvtDtlT = By.xpath("//li[@id='jobadvertTab']//a");
 	private By jobAdvertTab = By.xpath("//a[contains(normalize-space(.),'Job Advert Detail')]");
 	private By jobTitF = By.xpath("//input[@id='JobTitle']");
 	private By locationF    = By.xpath("//input[@id='CurrentLocation_0']");
@@ -67,7 +77,7 @@ public class POM_JobApply extends SchoolLogin_Base{
 	private By JobLevel = By.xpath("//input[@id='JobLevels2']");
 	private By VacancyType = By.xpath("//input[@id='VacancyType2']");
 	private By Phase = By.xpath("//input[@id='Phase12']");
-	private By Specialism = By.xpath("//input[@id='Phase12']");
+	private By Specialism = By.xpath("//input[@id='Specialisms1']");
 
 	private By salaryFromF  = By.xpath("//input[@id='SalaryFrom']");
 	private By salaryToF    = By.xpath("//input[@id='SalaryTo']");
@@ -75,13 +85,36 @@ public class POM_JobApply extends SchoolLogin_Base{
 	private By SalaryDesc = By.xpath("//input[@id='Salary_er']");
 	private By saveCnt = By.xpath("(//input[@value='Save & Continue'])[1]");
 
+	private By jobAdAplcT = By.xpath("//li[@id='AppTab']//a");
 	private By selectAplMth = By.xpath("//label[@id='applicationsr']");
 	private By selectOnlAp = By.xpath("//input[@id='onlineform']");
+	private By selectExtnJb = By.xpath("//input[@id='OptionalRedirect']");
+	private By enterRdURL = By.xpath("//input[@id='optionaRedirect']");
+	private By selectDntVald = By.xpath("//input[@id='DontValidateMyUrl']");
+	private By selectEmailJb = By.xpath("//input[@id='AdditionalApplicationEmailId']");
+	private By EmApplFrm = By.xpath("//input[@id='FileData3']");
+	
 	private By selectOnlF = By.xpath("//select[@id='OnlineTemplate']"); 
 	private By ScoreDiscp = By.xpath("//textarea[@id='ScoreCardDescription']");
 	private By AppWorkFlow = By.xpath("//select[@id='DDWorkFlow']"); //
-	private By clkSaveCnt = By.xpath("//input[@id='postajob2']");
+	private By saveCnt2  = By.xpath("//input[@id='postajob2']");
+	private By step3Pane = By.id("step3");
+
+	private By jobAdPublT = By.xpath("//li[@id='publishTab']//a");
+	private By EnhancedJob = By.xpath("//input[@id='enhancedJobRadio']");
+	private By FeaturedJob = By.xpath("//input[@id='featuredJobCheckbox']");
+	private By ConfirmEnJob = By.xpath("//div[@class='modal-content']//p[contains(text(),'This may incur')]");
+	private By clkYesEnJob = By.xpath("//div[@class='modal-content']//div//button[@onclick='applyEnhancedJobSelection()']");
+	private By PublishAdv1 = By.xpath("//a[@id='aocjobsOptional']");
+	private By PublishSchool = By.xpath("//a[@id='Website']");
+	private By PublishInternal = By.xpath("//a[@id='Intranet']");
+	private By SavePublish = By.xpath("//input[@id='SavePublishBottom']");
+
+	private By modalBackdrop = By.cssSelector(".modal-backdrop");
 	
+	private By JobSuccessMsg = By.xpath("//h4[contains(text(),'Job Posted Successfully')]");
+	private By JobPostTitle = By.xpath("//div[@class='post-success-right mt-1']//p");
+	private By clkViewJob = By.xpath("//div[@class='d-flex justify-content-center gap-3']//a[contains(text(),'View Job On UK Teach')]");
 	//====================
 
 	private void waitForPageIdle() {
@@ -99,6 +132,55 @@ public class POM_JobApply extends SchoolLogin_Base{
 				"var r = arguments[0].getBoundingClientRect();"
 						+ "window.scrollBy({top: r.top - arguments[1], left: 0, behavior: 'instant'});",
 						el, STICKY_OFFSET);
+	}
+
+	private void selectByTextSafe(By locator, String text) {
+
+		if (text == null || text.isBlank()) {
+			throw new IllegalArgumentException("No value supplied for dropdown: " + locator);
+		}
+
+		String wanted = text.trim();
+
+		// wait until the dropdown exists and its options are loaded (more than just "Select")
+		waits.until(d -> new Select(d.findElement(locator)).getOptions().size() > 1);
+
+		WebElement el = driver.findElement(locator);
+		scrollTo(el);
+
+		try {
+			new Select(el).selectByVisibleText(wanted);
+			System.out.println("Selected [" + wanted + "] in " + locator);
+			return;
+		} catch (NoSuchElementException | ElementNotInteractableException e) {
+			System.out.println("Select by visible text failed, trying JS fallback: " + e.getMessage());
+		}
+
+		// fallback: match ignoring case/extra spaces, set value and fire change events
+		Boolean found = (Boolean) jsE.executeScript(
+				"var s = arguments[0], t = arguments[1].toLowerCase().replace(/\\s+/g,' ');"
+						+ "for (var i = 0; i < s.options.length; i++) {"
+						+ "  var o = s.options[i].text.trim().toLowerCase().replace(/\\s+/g,' ');"
+						+ "  if (o === t) {"
+						+ "    s.selectedIndex = i;"
+						+ "    s.dispatchEvent(new Event('input', {bubbles:true}));"
+						+ "    s.dispatchEvent(new Event('change', {bubbles:true}));"
+						+ "    if (window.jQuery) { jQuery(s).trigger('change'); }"
+						+ "    return true;"
+						+ "  }"
+						+ "}"
+						+ "return false;", el, wanted);
+
+		if (!Boolean.TRUE.equals(found)) {
+			System.out.println("---- Available options for " + locator + " ----");
+			List<WebElement> opts = new Select(driver.findElement(locator)).getOptions();
+			for (WebElement o : opts) {
+				System.out.println("   [" + o.getAttribute("textContent").trim() + "]");
+			}
+			throw new NoSuchElementException("Option not found in dropdown: " + wanted);
+		}
+
+		System.out.println("Selected [" + wanted + "] via JS in " + locator);
 	}
 
 	private void typeInto(By locator, String value) {
@@ -135,6 +217,50 @@ public class POM_JobApply extends SchoolLogin_Base{
 			jsE.executeScript("arguments[0].click();", el);
 		}
 	}
+	
+	private String cardState(WebElement el) {
+		return el.getText().trim() + "|" + el.getAttribute("class") + "|" + el.getAttribute("aria-pressed");
+	}
+
+	private boolean looksSelected(WebElement el) {
+		String text = el.getText().trim();
+		String cls  = String.valueOf(el.getAttribute("class")).toLowerCase();
+		return text.equalsIgnoreCase("Selected")
+				|| cls.contains("selected") || cls.contains("active");
+	}
+
+	private void clickCard(By locator, String name) {
+
+		waitForPageIdle();
+
+		WebElement el = waits.until(ExpectedConditions.presenceOfElementLocated(locator));
+		jsE.executeScript("arguments[0].scrollIntoView({block:'center'});", el);
+
+		if (looksSelected(el)) {
+			System.out.println("====== " + name + " already selected ======");
+			return;
+		}
+
+		String before = cardState(el);
+
+		try {
+			waits.until(ExpectedConditions.elementToBeClickable(locator)).click();
+		} catch (ElementClickInterceptedException | StaleElementReferenceException e) {
+			jsE.executeScript("arguments[0].click();", driver.findElement(locator));
+		}
+
+		waitForPageIdle();
+
+		// anchors have no "selected" state, so wait for the text/class to change instead
+		try {
+			new WebDriverWait(driver, Duration.ofSeconds(8))
+					.until(d -> !cardState(d.findElement(locator)).equals(before));
+			System.out.println("====== " + name + " selected ======");
+		} catch (TimeoutException e) {
+			System.out.println("WARNING: " + name + " clicked but its state did not change. State: "
+					+ cardState(driver.findElement(locator)));
+		}
+	}
 
 	public void dumpDebug() {
 		System.out.println("URL: " + driver.getCurrentUrl());
@@ -146,6 +272,66 @@ public class POM_JobApply extends SchoolLogin_Base{
 				"return typeof CKEDITOR==='undefined' ? 'missing' : Object.keys(CKEDITOR.instances).join(',');"));
 	}
 
+	private boolean waitForStep3(int seconds) {
+		try {
+			new WebDriverWait(driver, Duration.ofSeconds(seconds))
+			.until(d -> d.findElement(step3Pane).isDisplayed());
+			waitForPageIdle();
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
+	private void saveScreenshot(String name) {
+		try {
+			byte[] png = ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
+			Files.write(Paths.get("target", name), png);
+			System.out.println("Screenshot saved: target/" + name);
+		} catch (Exception e) {
+			System.out.println("Could not save screenshot: " + e.getMessage());
+		}
+	}
+	
+	private boolean isConfirmPopupShown(int seconds) {
+		try {
+			new WebDriverWait(driver, Duration.ofSeconds(seconds))
+					.until(ExpectedConditions.visibilityOfElementLocated(ConfirmEnJob));
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
+	private void tickWithConfirm(By checkbox, String name) {
+
+		waitForPageIdle();
+		WebElement cb = waits.until(ExpectedConditions.presenceOfElementLocated(checkbox));
+
+		if (!cb.isSelected()) {
+			safeClick(checkbox);
+		}
+
+		// 1. the popup opens right after the click, so handle it BEFORE checking the checkbox
+		if (isConfirmPopupShown(5)) {
+			System.out.println("Confirm popup displayed for " + name + ", clicking Yes");
+
+			WebElement yes = waits.until(ExpectedConditions.elementToBeClickable(clkYesEnJob));
+			try {
+				yes.click();
+			} catch (ElementClickInterceptedException | StaleElementReferenceException e) {
+				jsE.executeScript("arguments[0].click();", driver.findElement(clkYesEnJob));
+			}
+
+			// 2. wait for the popup and its dark backdrop to disappear
+			waits.until(ExpectedConditions.invisibilityOfElementLocated(ConfirmEnJob));
+			waits.until(ExpectedConditions.invisibilityOfElementLocated(modalBackdrop));
+		}
+
+		// 3. now the checkbox should be ticked
+		waits.until(d -> d.findElement(checkbox).isSelected());
+		System.out.println("====== " + name + " enabled ======");
+	}
 	//=====================
 
 	public void navigateToUKTeach() {
@@ -251,6 +437,14 @@ public class POM_JobApply extends SchoolLogin_Base{
 		waitForPageIdle();
 	}
 
+	
+	public void getTabTitle1() {
+		WebElement jobAvDl = waits.until(ExpectedConditions.elementToBeClickable(jobAdvtDtlT));
+		String jadDl= jobAvDl.getText();
+		System.out.println("---- Tab1_Name is " +jadDl +"----");
+		
+	}
+	
 	public void enterJobTitle(String v)     { 
 		typeInto(jobTitF, v); 
 	}
@@ -356,7 +550,7 @@ public class POM_JobApply extends SchoolLogin_Base{
 		waits.until(d -> d.findElement(Hours).isSelected());
 
 	}
-	
+
 	public void enableSector() {
 
 		waitForPageIdle();
@@ -420,74 +614,160 @@ public class POM_JobApply extends SchoolLogin_Base{
 	}
 
 	public void selectPayPer(String v) {
-		
 		waitForPageIdle();
-		WebElement sltPP = waits.until(ExpectedConditions.elementToBeClickable(PayPer));
-		sltPP.click();
-		
-		Select select = new Select(sltPP);
-		
-		select.selectByVisibleText(v);
+		selectByTextSafe(PayPer, v);
 	}
+
 
 	public void enterSalaryDescp(String v) {
 		typeInto(SalaryDesc, v);
 	}
-	
+
 	public void clkSaveCntu() {
 		String before = driver.getCurrentUrl();
 		safeClick(saveCnt);
 		waits.until(d -> !d.getCurrentUrl().equals(before)
 				|| !d.findElements(By.xpath("//a[contains(.,'Application')]")).isEmpty());
 	}
-	
+
 	//========================= Application Method page ====================
+
+	public void getTabTitle2() {
+		WebElement jobAvApl = waits.until(ExpectedConditions.elementToBeClickable(jobAdAplcT));
+		String jadAp= jobAvApl.getText();
+		System.out.println("---- Tab2_Name is " +jadAp +"----");
+		
+	}
 	
 	public void enableApplicationMethod() {
-		
+
 		waitForPageIdle();
-		WebElement chkAplM = waits.until(ExpectedConditions.presenceOfElementLocated(selectAplMth));
-		
+		WebElement chkAplM = waits.until(ExpectedConditions.presenceOfElementLocated(selectOnlAp));
+
 		if(!chkAplM.isSelected()) {
 			safeClick(selectOnlAp);
 		}
-		
+
 		waits.until(d -> d.findElement(selectOnlAp).isSelected());
 	}
-	
+
 	public void selectOnlForm(String v) {
-		
 		waitForPageIdle();
-		WebElement sltonF = waits.until(ExpectedConditions.elementToBeClickable(selectOnlF));
-		sltonF.click();
-		
-		Select select = new Select(sltonF);
-		select.selectByVisibleText(v);
-		
+		selectByTextSafe(selectOnlF, v);
 	}
 
 	public void enterJobScoreC(String v) {
 		typeInto(ScoreDiscp, v);
+
+	}
+
+	public void selectWorkFlow(String v) {
+		waitForPageIdle();
+		selectByTextSafe(AppWorkFlow, v);
+	}
+
+	public void clkSaveCntu2() {
+
+		waitForPageIdle();
+
+		WebElement btn = waits.until(ExpectedConditions.presenceOfElementLocated(saveCnt2));
+		jsE.executeScript("arguments[0].scrollIntoView({block:'center'});", btn);
+		waits.until(ExpectedConditions.elementToBeClickable(saveCnt2));
+
+		// Attempt 1: normal click
+		try {
+			driver.findElement(saveCnt2).click();
+			System.out.println("Save & Continue clicked (normal click)");
+		} catch (ElementClickInterceptedException | StaleElementReferenceException e) {
+			jsE.executeScript("arguments[0].click();", driver.findElement(saveCnt2));
+			System.out.println("Save & Continue clicked (JS click, normal click was blocked)");
+		}
+
+		if (waitForStep3(5)) {
+			System.out.println("Moved to Publishing page (step3 displayed)");
+			return;
+		}
+
+		// Attempt 2: the first click may only have blurred a field, so click again via JS
+		System.out.println("Publishing page not shown yet, retrying with JS click");
+		jsE.executeScript("arguments[0].click();", driver.findElement(saveCnt2));
+
+		if (waitForStep3(10)) {
+			System.out.println("Moved to Publishing page (step3 displayed)");
+			return;
+		}
+	}
+
+	//================= Publishing =====================
+	
+	public void getTabTitle3() {
+		WebElement jobAvPub = waits.until(ExpectedConditions.elementToBeClickable(jobAdPublT));
+		String jadPub= jobAvPub.getText();
+		System.out.println("---- Tab3_Name is " +jadPub +"----");
+		
+	}
+	public void enableEnhancedJob() {
+		waitForPageIdle();
+		WebElement enEnJ = waits.until(ExpectedConditions.presenceOfElementLocated(EnhancedJob));
+
+		if(!enEnJ.isSelected()) {
+			safeClick(EnhancedJob);
+		}
+
+		waits.until(d -> d.findElement(EnhancedJob).isSelected());
+
+	}
+
+	public void enableFeaturedJob() {
+		tickWithConfirm(FeaturedJob, "Featured Job");
+	}
+	
+	public void clkPublishAdv1() {
+		
+		clickCard(PublishAdv1, "Publish Advert (Enhanced)");
+
+	}
+
+	public void clkSchoolPublish() {
+
+		clickCard(PublishSchool, "School Publish");
+
+	}
+	
+	public void clkInternalPublish() {
+
+		clickCard(PublishInternal, "Internal Publish");
+
+	}
+	
+	public void clkSavePublish() {
+		
+		safeClick(SavePublish); 
+		waitForPageIdle();
 		
 	}
 	
-	public void selectWorkFlow(String v) {
+	public  void getJobPostSuccessfully() {
 		
 		waitForPageIdle();
-		WebElement sltWF = waits.until(ExpectedConditions.elementToBeClickable(AppWorkFlow));
-		sltWF.click();
 		
-		Select select = new Select(sltWF);
-		select.selectByVisibleText(v);
+		WebElement getSucMsg = waits.until(ExpectedConditions.presenceOfElementLocated(JobSuccessMsg));
+		String successMsg = getSucMsg.getText();
+		
+		System.out.println("Job posted message ====" +successMsg);
+		
+		WebElement jobTl = waits.until(ExpectedConditions.presenceOfElementLocated(JobPostTitle));
+	String jobPsT = jobTl.getText();
+		
+		System.out.println("Job get posted ====" +jobPsT);
+	}
+	
+	public void clkViewJobUKT() {
+		
+		safeClick(clkViewJob); 
+		waitForPageIdle();
 		
 	}
 	
-	public void clkSaveCntu2() {
-		
-		String before2 = driver.getCurrentUrl();
-		
-		safeClick(clkSaveCnt);
-		waits.until(d -> !d.getCurrentUrl().equals(before2)
-				|| !d.findElements(By.xpath("//a[contains(.,'Application')]")).isEmpty());
-	}
+	
 }

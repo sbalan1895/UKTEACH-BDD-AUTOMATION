@@ -1,11 +1,31 @@
+
+
 @OnlineJobApply
-Feature: Online Job apply in Create JobAdvert page 
+Feature: Apply for a job through the Create Job Advert page
 
-Scenario: Verify the user able to apply Online Job in School login  
+  @OnlineJob
+  Scenario: Recruiter creates a job with an online application
+    Given the recruiter logs in to UK Teach School using "SchoolRecruiter" credentials
+    When the recruiter views the dashboard
+    And the recruiter completes the Job Advert Details page using "SchoolRecruiter" data
+    And the recruiter completes the Application Method page for an online application using "SchoolRecruiter" data
+    And the recruiter selects the options on the Publishing page
+    Then the job is created and its title appears on the Broadcast page
 
-Given User able to login UK Teach in School Recruiter using "SchoolRecruiter" credentials
-When User able to validate user in Dashboard page
-And User able to fill all the required fields in JobAdvertDetails page in Create Job Advert using "SchoolRecruiter" data
-And User able to fill all the required fields in Application_Method page in Create Job for OnlineApplication.
-And User able to Select all the required fields in Publishing page in Create Job Advert.
-Then Verify the OnlineJob sccessfully created, JobTitle displays in Broadcast page.
+  @ExternalJob
+  Scenario: Recruiter creates a job with an external application
+    Given the recruiter logs in to UK Teach School using "SchoolRecruiter" credentials
+    When the recruiter views the dashboard
+    And the recruiter completes the Job Advert Details page using "SchoolRecruiter" data
+    And the recruiter completes the Application Method page for an external application using "SchoolRecruiter" data
+    And the recruiter selects the options on the Publishing page
+    Then the job is created and its title appears on the Broadcast page
+
+  @EmailJob
+  Scenario: Recruiter creates a job with an email application
+    Given the recruiter logs in to UK Teach School using "SchoolRecruiter" credentials
+    When the recruiter views the dashboard
+    And the recruiter completes the Job Advert Details page using "SchoolRecruiter" data
+    And the recruiter completes the Application Method page for an email application using "SchoolRecruiter" data
+    And the recruiter selects the options on the Publishing page
+    Then the job is created and its title appears on the Broadcast page
