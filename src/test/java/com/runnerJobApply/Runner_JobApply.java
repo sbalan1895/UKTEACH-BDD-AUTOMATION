@@ -12,7 +12,7 @@ import io.cucumber.junit.CucumberOptions;
 				"com.stepsJobApply",           // JobSearch_Steps and Test_JobDetails
 				"com.baseJobApply"                      // Hook_UKTEACH
 		},
-		tags = "@OnlineJobApply",
+		tags = "@ExternalJob",
 		plugin = {
 				"pretty",
 				"html:target/CucumberReports/JobDetailsReport.html",

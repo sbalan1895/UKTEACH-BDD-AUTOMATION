@@ -89,11 +89,13 @@ public class POM_JobApply extends SchoolLogin_Base{
 	private By selectAplMth = By.xpath("//label[@id='applicationsr']");
 	private By selectOnlAp = By.xpath("//input[@id='onlineform']");
 	private By selectExtnJb = By.xpath("//input[@id='OptionalRedirect']");
-	private By enterRdURL = By.xpath("//input[@id='optionaRedirect']");
+	private By cnfrmExJbPopup= By.id("ConfirmAppMethod");
+	private By clkYesExJbPopup = By.xpath("//div[@id='ConfirmAppMethod']//button[@id='Lockmethod']");
+	private By enterExURL = By.xpath("//input[@id='optionaRedirect']");
 	private By selectDntVald = By.xpath("//input[@id='DontValidateMyUrl']");
 	private By selectEmailJb = By.xpath("//input[@id='AdditionalApplicationEmailId']");
 	private By EmApplFrm = By.xpath("//input[@id='FileData3']");
-	
+
 	private By selectOnlF = By.xpath("//select[@id='OnlineTemplate']"); 
 	private By ScoreDiscp = By.xpath("//textarea[@id='ScoreCardDescription']");
 	private By AppWorkFlow = By.xpath("//select[@id='DDWorkFlow']"); //
@@ -111,7 +113,7 @@ public class POM_JobApply extends SchoolLogin_Base{
 	private By SavePublish = By.xpath("//input[@id='SavePublishBottom']");
 
 	private By modalBackdrop = By.cssSelector(".modal-backdrop");
-	
+
 	private By JobSuccessMsg = By.xpath("//h4[contains(text(),'Job Posted Successfully')]");
 	private By JobPostTitle = By.xpath("//div[@class='post-success-right mt-1']//p");
 	private By clkViewJob = By.xpath("//div[@class='d-flex justify-content-center gap-3']//a[contains(text(),'View Job On UK Teach')]");
@@ -217,7 +219,7 @@ public class POM_JobApply extends SchoolLogin_Base{
 			jsE.executeScript("arguments[0].click();", el);
 		}
 	}
-	
+
 	private String cardState(WebElement el) {
 		return el.getText().trim() + "|" + el.getAttribute("class") + "|" + el.getAttribute("aria-pressed");
 	}
@@ -254,7 +256,7 @@ public class POM_JobApply extends SchoolLogin_Base{
 		// anchors have no "selected" state, so wait for the text/class to change instead
 		try {
 			new WebDriverWait(driver, Duration.ofSeconds(8))
-					.until(d -> !cardState(d.findElement(locator)).equals(before));
+			.until(d -> !cardState(d.findElement(locator)).equals(before));
 			System.out.println("====== " + name + " selected ======");
 		} catch (TimeoutException e) {
 			System.out.println("WARNING: " + name + " clicked but its state did not change. State: "
@@ -292,11 +294,11 @@ public class POM_JobApply extends SchoolLogin_Base{
 			System.out.println("Could not save screenshot: " + e.getMessage());
 		}
 	}
-	
+
 	private boolean isConfirmPopupShown(int seconds) {
 		try {
 			new WebDriverWait(driver, Duration.ofSeconds(seconds))
-					.until(ExpectedConditions.visibilityOfElementLocated(ConfirmEnJob));
+			.until(ExpectedConditions.visibilityOfElementLocated(ConfirmEnJob));
 			return true;
 		} catch (TimeoutException e) {
 			return false;
@@ -332,6 +334,17 @@ public class POM_JobApply extends SchoolLogin_Base{
 		waits.until(d -> d.findElement(checkbox).isSelected());
 		System.out.println("====== " + name + " enabled ======");
 	}
+	
+	private boolean isPopupShown(By popup, int seconds) {
+		try {
+			new WebDriverWait(driver, Duration.ofSeconds(seconds))
+					.until(ExpectedConditions.visibilityOfElementLocated(popup));
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+	
 	//=====================
 
 	public void navigateToUKTeach() {
@@ -437,14 +450,14 @@ public class POM_JobApply extends SchoolLogin_Base{
 		waitForPageIdle();
 	}
 
-	
+
 	public void getTabTitle1() {
 		WebElement jobAvDl = waits.until(ExpectedConditions.elementToBeClickable(jobAdvtDtlT));
 		String jadDl= jobAvDl.getText();
 		System.out.println("---- Tab1_Name is " +jadDl +"----");
-		
+
 	}
-	
+
 	public void enterJobTitle(String v)     { 
 		typeInto(jobTitF, v); 
 	}
@@ -636,9 +649,9 @@ public class POM_JobApply extends SchoolLogin_Base{
 		WebElement jobAvApl = waits.until(ExpectedConditions.elementToBeClickable(jobAdAplcT));
 		String jadAp= jobAvApl.getText();
 		System.out.println("---- Tab2_Name is " +jadAp +"----");
-		
+
 	}
-	
+
 	public void enableApplicationMethod() {
 
 		waitForPageIdle();
@@ -699,12 +712,12 @@ public class POM_JobApply extends SchoolLogin_Base{
 	}
 
 	//================= Publishing =====================
-	
+
 	public void getTabTitle3() {
 		WebElement jobAvPub = waits.until(ExpectedConditions.elementToBeClickable(jobAdPublT));
 		String jadPub= jobAvPub.getText();
 		System.out.println("---- Tab3_Name is " +jadPub +"----");
-		
+
 	}
 	public void enableEnhancedJob() {
 		waitForPageIdle();
@@ -721,9 +734,9 @@ public class POM_JobApply extends SchoolLogin_Base{
 	public void enableFeaturedJob() {
 		tickWithConfirm(FeaturedJob, "Featured Job");
 	}
-	
+
 	public void clkPublishAdv1() {
-		
+
 		clickCard(PublishAdv1, "Publish Advert (Enhanced)");
 
 	}
@@ -733,41 +746,120 @@ public class POM_JobApply extends SchoolLogin_Base{
 		clickCard(PublishSchool, "School Publish");
 
 	}
-	
+
 	public void clkInternalPublish() {
 
 		clickCard(PublishInternal, "Internal Publish");
 
 	}
-	
+
 	public void clkSavePublish() {
-		
+
 		safeClick(SavePublish); 
 		waitForPageIdle();
-		
+
 	}
-	
+
 	public  void getJobPostSuccessfully() {
-		
+
 		waitForPageIdle();
-		
+
 		WebElement getSucMsg = waits.until(ExpectedConditions.presenceOfElementLocated(JobSuccessMsg));
 		String successMsg = getSucMsg.getText();
-		
+
 		System.out.println("Job posted message ====" +successMsg);
-		
+
 		WebElement jobTl = waits.until(ExpectedConditions.presenceOfElementLocated(JobPostTitle));
-	String jobPsT = jobTl.getText();
-		
+		String jobPsT = jobTl.getText();
+
 		System.out.println("Job get posted ====" +jobPsT);
 	}
-	
+
 	public void clkViewJobUKT() {
-		
+
 		safeClick(clkViewJob); 
 		waitForPageIdle();
-		
+
 	}
 	
+/*	public void enableExternalJob() {
+
+		waitForPageIdle();
+		WebElement chkCnT = waits.until(ExpectedConditions.presenceOfElementLocated(selectExtnJb));
+		if (!chkCnT.isSelected()) {
+			safeClick(selectExtnJb);
+		}
+		waits.until(d -> d.findElement(selectExtnJb).isSelected());	
+
+		try {
+
+			WebElement cnfExJob = waits.until(ExpectedConditions.presenceOfElementLocated(cnfrmExJbPopup));
+
+			if(cnfExJob.isDisplayed()) {
+
+				safeClick(clkYesExJbPopup); 
+				waitForPageIdle();
+			}
+
+		}catch(Exception ex) {
+			System.out.println("==== External job not enabled- FAILD ===");
+		}
+
+	} */
 	
+	public void enableExternalJob() {
+
+		waitForPageIdle();
+		WebElement radio = waits.until(ExpectedConditions.presenceOfElementLocated(selectExtnJb));
+
+		if (!radio.isSelected()) {
+			safeClick(selectExtnJb);
+		}
+
+		// 1. handle the popup BEFORE checking the radio
+		if (isPopupShown(cnfrmExJbPopup, 5)) {
+			System.out.println("Confirmation popup displayed, clicking Yes");
+
+			WebElement yes = waits.until(ExpectedConditions.elementToBeClickable(clkYesExJbPopup));
+			try {
+				yes.click();
+			} catch (ElementClickInterceptedException | StaleElementReferenceException e) {
+				jsE.executeScript("arguments[0].click();", driver.findElement(clkYesExJbPopup));
+			}
+
+			// 2. wait for the modal and its backdrop to go away
+			waits.until(ExpectedConditions.invisibilityOfElementLocated(cnfrmExJbPopup));
+			waits.until(ExpectedConditions.invisibilityOfElementLocated(modalBackdrop));
+		}
+
+		// 3. now the radio should be selected
+		waits.until(d -> d.findElement(selectExtnJb).isSelected());
+		System.out.println("====== External job option enabled ======");
+	}
+
+
+
+	public void enterExURL(String value) {
+		typeInto(enterExURL, value);
+
+		WebElement dontValidate = waits.until(ExpectedConditions.presenceOfElementLocated(selectDntVald));
+		if (!dontValidate.isSelected()) {
+			safeClick(selectDntVald);
+		}
+		waits.until(d -> d.findElement(selectDntVald).isSelected());
+	}
+
+
+	public void enableEmailJob() {
+
+		waitForPageIdle();
+		WebElement chkCnT = waits.until(ExpectedConditions.presenceOfElementLocated(selectEmailJb));
+		if (!chkCnT.isSelected()) {
+			safeClick(selectEmailJb);
+		}
+		waits.until(d -> d.findElement(selectEmailJb).isSelected());
+
+
+	}
+
 }

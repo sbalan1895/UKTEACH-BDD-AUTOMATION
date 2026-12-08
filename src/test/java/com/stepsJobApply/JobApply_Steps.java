@@ -124,15 +124,24 @@ public class JobApply_Steps extends SchoolLogin_Base {
 	}
 
 	@When("the recruiter completes the Application Method page for an external application using {string} data")
-	public void the_recruiter_completes_the_application_method_page_for_an_external_application_using_data(String string) {
-
+	public void the_recruiter_completes_the_application_method_page_for_an_external_application_using_data(String string) throws EncryptedDocumentException, IOException {
 		
+		Map<String, String> data3 = ExcelResource.getRowData(CRED_FILE, "Sheet1", string);
+
+		// no enableApplicationMethod() here: that clicks the ONLINE form radio
+		pom_jobapply.enableExternalJob();
+		pom_jobapply.enterExURL(data3.get("ExternalURL"));
+		pom_jobapply.clkSaveCntu2();
+
+		System.out.println("Excel data: " + data3);
 		
 	}
 
 	@When("the recruiter completes the Application Method page for an email application using {string} data")
 	public void the_recruiter_completes_the_application_method_page_for_an_email_application_using_data(String string) {
 
+		pom_jobapply.enableEmailJob();
+		
 	}
 
 }
